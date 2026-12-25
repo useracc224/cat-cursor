@@ -14,11 +14,26 @@ open "Cat Cursor.app"
 
 Needs the Xcode command line tools. The build ends with the self-test (`--selftest`).
 
+## Windows
+
+Download `CatCursor.exe` from the releases page and start it. It needs Windows 10 or 11 (64-bit) and nothing else. The file is not signed, so Windows warns the first time: choose "More info", then "Run anyway". The cat's icon is in the tray, perhaps behind the arrow.
+
+To build it, with the .NET 10 SDK:
+
+```sh
+dotnet publish win/CatCursor.csproj -c Release -o out
+```
+
+GitHub builds it on every push, runs the self-test and tries the real app with a simulated mouse (`win/try.ps1`); the pictures are attached to the run.
+
+Known limits: every screen uses the scaling of the main one, and only files dragged from Explorer or the desktop are carried.
+
 ## Files
 
 - `black-cat.js`: the author's skeleton, skin and clips. Do not edit.
 - `cat.js`, `faces.js`: our poses and faces, shared by both systems.
 - `*.swift`: the macOS app.
+- `win/`: the Windows app. `Brain.cs`, `Toys.cs` and the marks in `Cat.cs` follow their Swift versions line by line, so change both together.
 
 ## Credits
 
