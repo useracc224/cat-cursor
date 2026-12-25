@@ -50,13 +50,17 @@ $edge = $r.Width - 5; "other window right border at $edge"
 Glide $edge 300; Start-Sleep -Milliseconds 700; Down; Start-Sleep -Milliseconds 100; Glide ($edge + 150) 300 60; Shot '4-tug'; Start-Sleep 1; Shot '5-tug-rest'; Up
 [W.U]::GetWindowRect($note, [ref]$r) | Out-Null; "right border after the drag: $($r.Width - 5)"; Start-Sleep 1
 # Carry a desktop icon.
-Glide 38 105; Start-Sleep 1; Down; Start-Sleep -Milliseconds 200; Glide 300 70 40; Start-Sleep -Milliseconds 300; Shot '5b-file'; Glide 600 25; Up; Start-Sleep -Milliseconds 400; Shot '5c-file-delivered'
+Glide 38 105; Start-Sleep 1; Down; Start-Sleep -Milliseconds 200; Glide 300 100 40; Start-Sleep -Milliseconds 500; Shot '5b-file'; Glide 600 25; Up; Start-Sleep -Milliseconds 400; Shot '5c-file-delivered'
 # A right click on the tray icon, sent straight to the window behind it because Windows 11 hides new icons. Then the last item, "Thoát".
 Glide 700 600
 $w = 0; $id = [uint32]0; while (($w = [W.U]::FindWindowExW(0, $w, [NullString]::Value, [NullString]::Value)) -ne 0) { [W.U]::GetWindowThreadProcessId($w, [ref]$id) | Out-Null; if ($id -eq $app.Id) { [W.U]::PostMessageW($w, 0x800, 0, 0x205) | Out-Null } }
 Start-Sleep 1; Shot '5d-menu'
 if ($app.HasExited) { throw 'the app stopped' }
-[System.Windows.Forms.SendKeys]::SendWait('{UP}{ENTER}'); Start-Sleep -Milliseconds 700; Shot '5e-leaves'
+$w = 0; while (($w = [W.U]::FindWindowExW(0, $w, [NullString]::Value, [NullString]::Value)) -ne 0) {
+  [W.U]::GetWindowThreadProcessId($w, [ref]$id) | Out-Null; [W.U]::GetWindowRect($w, [ref]$r) | Out-Null
+  if ($id -eq $app.Id -and [W.U]::IsWindowVisible($w) -and ($r.Width - $r.X) -ne 220) { break }
+}
+Glide ($r.X + 60) ($r.Height - 14); Start-Sleep -Milliseconds 300; Down; Up; Start-Sleep -Milliseconds 500; Shot '5e-leaves'
 if (-not $app.WaitForExit(4000)) { Stop-Process $app; throw 'the menu did not quit the app' }
 "left by the menu, exit code $($app.ExitCode)"
 
