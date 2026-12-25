@@ -13,8 +13,10 @@ Add-Type -Namespace W -Name U -MemberDefinition @'
 [DllImport("user32")] public static extern bool GetWindowRect(nint w, out System.Drawing.Rectangle r);
 [DllImport("user32")] public static extern bool IsWindowVisible(nint w);
 [DllImport("user32")] public static extern nint GetForegroundWindow();
+[DllImport("user32")] public static extern bool SystemParametersInfoW(uint what, uint on, nint p, uint how);
 '@ -ReferencedAssemblies System.Drawing.Primitives
 [W.U]::SetProcessDPIAware() | Out-Null
+[W.U]::SystemParametersInfoW(37, 1, 0, 2) | Out-Null # show windows while they are dragged, as on any PC; a server draws a frame only
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
@@ -29,7 +31,7 @@ function Glide($tx, $ty, $steps = 30) {
 }
 function Down { [W.U]::mouse_event(2, 0, 0, 0, 0) }
 function Up { [W.U]::mouse_event(4, 0, 0, 0, 0) }
-function Windows { $w = 0; while (($w = [W.U]::FindWindowExW(0, $w, $null, 'Cat Cursor')) -ne 0) { if ([W.U]::IsWindowVisible($w)) { $w } } }
+function Windows { $w = 0; while (($w = [W.U]::FindWindowExW(0, $w, [NullString]::Value, 'Cat Cursor')) -ne 0) { if ([W.U]::IsWindowVisible($w)) { $w } } }
 
 $bg = Start-Process notepad -PassThru; Start-Sleep 2
 $note = [W.U]::GetForegroundWindow(); [W.U]::MoveWindow($note, 300, 150, 400, 300, $true) | Out-Null
