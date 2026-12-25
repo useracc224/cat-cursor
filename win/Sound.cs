@@ -74,7 +74,7 @@ sealed class VolumeWatcher
         last = now; return changed;
     }
 
-    (string, float, int)? Read()
+    (string Id, float Level, int Mute)? Read()
     {
         if (devices.GetDefaultAudioEndpoint(0, 1, out var device) != 0 || device == null) return null; // no speakers
         object? made = null;

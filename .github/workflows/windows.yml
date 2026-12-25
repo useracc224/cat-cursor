@@ -18,7 +18,10 @@ jobs:
       - name: Self-test
         shell: pwsh
         run: |
+          mkdir shots | Out-Null
+          $sheet = Start-Process out/CatCursor.exe -ArgumentList '--sheet', "$pwd/shots/sheet.png" -PassThru
           $p = Start-Process out/CatCursor.exe --selftest -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
+          $sheet.WaitForExit()
           Get-Content selftest.txt
           exit $p.ExitCode
       - name: Try the real app

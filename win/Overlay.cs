@@ -20,7 +20,7 @@ static class Screens
 sealed unsafe class Overlay : NativeWindow, IDisposable
 {
     const int ExStyle = -20, Transparent = 0x20;
-    public readonly Size Size;
+    public Size Size { get; }
     readonly nint dc, dib, was; readonly int* bits;
     Point at; bool through = true, pressed;
     public bool Visible { get; private set; }

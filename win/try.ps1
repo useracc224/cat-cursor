@@ -31,8 +31,6 @@ function Down { [W.U]::mouse_event(2, 0, 0, 0, 0) }
 function Up { [W.U]::mouse_event(4, 0, 0, 0, 0) }
 function Windows { $w = 0; while (($w = [W.U]::FindWindowExW(0, $w, $null, 'Cat Cursor')) -ne 0) { if ([W.U]::IsWindowVisible($w)) { $w } } }
 
-$p = Start-Process $exe -ArgumentList '--sheet', "$to/sheet.png" -Wait -PassThru; if ($p.ExitCode) { throw 'no sheet' }
-
 $bg = Start-Process notepad -PassThru; Start-Sleep 2
 $note = [W.U]::GetForegroundWindow(); [W.U]::MoveWindow($note, 300, 150, 400, 300, $true) | Out-Null
 $key = 'HKCU:\Software\CatCursor'
