@@ -71,13 +71,19 @@ Glide 700 200
 $app = Start-Process $exe -PassThru; Start-Sleep 4; "windows with toys: $(@(Windows).Count)"; Shot '6-alone'
 # Pick the cat up: its window is the largest but one, 220 by 170 points.
 $cat = Windows | Where-Object { [W.U]::GetWindowRect($_, [ref]$r) | Out-Null; ($r.Width - $r.X) -eq 220 -and ($r.Height - $r.Y) -eq 170 }
-for ($try = 0; $try -lt 40; $try++) {
+# It may run off while the pointer is on its way, so a try counts only if it was still there when the button went down.
+$lifted = 0; $fair = 0
+for ($try = 0; $try -lt 60 -and $fair -lt 4; $try++) {
   [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; $was = $r; Start-Sleep -Milliseconds 300; [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null
-  if ($was -eq $r -and $r.X -gt 0 -and $r.Y -gt 0) { break }
+  if ($was -ne $r -or $r.X -lt 0 -or $r.Y -lt 0) { continue }
+  $script:x = $r.X + 110; $script:y = $r.Y + 112; [W.U]::SetCursorPos($script:x, $script:y) | Out-Null; Start-Sleep -Milliseconds 100
+  Down; [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; $there = $was -eq $r
+  if (-not $there) { Up; continue }
+  $fair++; $tx = 512 + 60 * $fair; Start-Sleep -Milliseconds 100; Glide $tx 420 30; Shot "7-lifted-$fair"; Up; Start-Sleep 1
+  [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; $ok = [math]::Abs($r.X + 110 - $tx) -le 2 -and [math]::Abs($r.Y + 130 - 470) -le 2; if ($ok) { $lifted++ }
+  "put down at $tx, 420: feet at $($r.X + 110), $($r.Y + 130)"
 }
-$script:x = $r.X + 110; $script:y = $r.Y + 112; [W.U]::SetCursorPos($script:x, $script:y) | Out-Null; Start-Sleep -Milliseconds 100
-Down; Start-Sleep -Milliseconds 100; Glide 512 420 40; Shot '7-lifted'; Up; Start-Sleep 1; Shot '8-put-down'
-[W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; "feet after being put down at 512, 420: $($r.X + 110), $($r.Y + 130)"
+"lifted $lifted of $fair"; if ($fair -eq 0 -or $lifted -ne $fair) { throw 'the cat could not be picked up' }
 $cpu = $app.TotalProcessorTime.TotalSeconds; for ($i = 0; $i -lt 3; $i++) { Start-Sleep 4; Shot "9-alone-$i" }; $app.Refresh(); "CPU alone: $([math]::Round(($app.TotalProcessorTime.TotalSeconds - $cpu) / 12 * 100, 1))% of one core, memory $([int]($app.WorkingSet64 / 1MB)) MB"
 if ($app.HasExited) { throw 'the app stopped' }
 Stop-Process $app; Stop-Process $bg -ErrorAction SilentlyContinue; Remove-Item $key -Recurse
