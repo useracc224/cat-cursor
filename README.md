@@ -5,28 +5,37 @@ A black cat that follows the real pointer around the screen, or plays on its own
 - **Theo chuột**: runs after the pointer, sits beside it, bats at clicks, pulls window edges along with you and carries files you drag.
 - **Tự đi chơi**: ignores the pointer, wanders, plays with toys and shows how it feels. Pick it up by the neck and put it down anywhere.
 
-## macOS
+## Download
+
+- **[Windows 10 / 11 (64-bit)](https://github.com/useracc224/cat-cursor/releases/latest/download/CatCursor.exe)**: open it, there is nothing to install. Windows warns the first time: choose "More info", then "Run anyway". The cat's icon is in the tray, perhaps behind the arrow.
+- **[macOS 14 or later (Apple and Intel)](https://github.com/useracc224/cat-cursor/releases/latest/download/CatCursor.dmg)**: drag the cat to Applications and open it. macOS blocks it the first time: open System Settings, Privacy & Security, and choose "Open Anyway".
+
+The warnings appear because the programs are not signed with a paid certificate.
+
+## Build
+
+On a Mac, with the Xcode command line tools (ends with the self-test):
 
 ```sh
 ./build.sh
 open "Cat Cursor.app"
 ```
 
-Needs the Xcode command line tools. The build ends with the self-test (`--selftest`).
-
-## Windows
-
-Download `CatCursor.exe` from the releases page and start it. It needs Windows 10 or 11 (64-bit) and nothing else. The file is not signed, so Windows warns the first time: choose "More info", then "Run anyway". The cat's icon is in the tray, perhaps behind the arrow.
-
-To build it, with the .NET 10 SDK:
+On Windows, with the .NET 10 SDK:
 
 ```sh
 dotnet publish win/CatCursor.csproj -c Release -o out
 ```
 
-GitHub builds it on every push, runs the self-test and tries the real app with a simulated mouse (`win/try.ps1`); the pictures are attached to the run. Pushing a tag such as `v1.0.1` also puts the program on the releases page.
+GitHub builds and tests both on every push. On Windows it also tries the real app with a simulated mouse (`win/try.ps1`) and attaches the pictures to the run.
 
-Known limits: every screen uses the scaling of the main one, and only files dragged from Explorer or the desktop are carried.
+To release a new version, push a tag. The links above then give the new files:
+
+```sh
+git tag v1.0.2 && git push origin v1.0.2
+```
+
+Known limits on Windows: every screen uses the scaling of the main one, and only files dragged from Explorer or the desktop are carried.
 
 ## Files
 
