@@ -9,6 +9,7 @@ static unsafe partial class Win32
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)] public struct BLEND { public byte Op, Flags, Alpha, Format; }
     [StructLayout(LayoutKind.Sequential)] public struct BITMAPINFOHEADER { public int Size, Width, Height; public short Planes, BitCount; public int Compression, SizeImage, XPels, YPels, ClrUsed, ClrImportant; }
+    [StructLayout(LayoutKind.Sequential)] public struct GUITHREADINFO { public int Size, Flags; public nint Active, Focus, Capture, MenuOwner, MoveSize, Caret; public RECT CaretRect; }
     [StructLayout(LayoutKind.Sequential)] public struct RAWINPUTDEVICE { public ushort Page, Usage; public uint Flags; public nint Window; }
 
     [DllImport("user32")] public static extern bool ShowWindow(nint w, int how);
@@ -26,7 +27,7 @@ static unsafe partial class Win32
     [DllImport("user32")] public static extern bool IsZoomed(nint w);
     [DllImport("user32")] public static extern bool GetWindowRect(nint w, out RECT r);
     [DllImport("user32", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(nint w, char* name, int max);
-    [DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowExW(nint parent, nint after, string? cls, string? title);
+    [DllImport("user32")] public static extern bool GetGUIThreadInfo(uint thread, GUITHREADINFO* info);
     [DllImport("user32")] public static extern nint WindowFromPoint(POINT p);
     [DllImport("user32")] public static extern nint GetAncestor(nint w, uint flags);
     [DllImport("user32")] public static extern uint GetWindowThreadProcessId(nint w, out uint process);

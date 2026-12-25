@@ -4,10 +4,10 @@ namespace CatCursor;
 
 enum WindowEdge { left, right, bottom, top }
 
-/// Works out what a left drag is doing by watching window sizes and the picture Windows drags along with a file.
+/// Works out what a left drag is doing by watching window sizes and who holds the mouse in Explorer.
 sealed unsafe class DragWatcher
 {
-    P start; bool active, moved, carrying, explorer;
+    P start; bool active, moved, carrying; uint explorer; // the thread of the Explorer window pressed, if any
     List<(nint Id, R Frame)> windows = [];
     (nint Id, WindowEdge Edge)? resized;
 
@@ -15,7 +15,8 @@ sealed unsafe class DragWatcher
     {
         Ended();
         active = true; start = p;
-        GetCursorPos(out var at); explorer = ClassName(GetAncestor(WindowFromPoint(at), 2)) is "CabinetWClass" or "Progman" or "WorkerW";
+        GetCursorPos(out var at); var under = WindowFromPoint(at);
+        if (ClassName(GetAncestor(under, 2)) is "CabinetWClass" or "Progman" or "WorkerW") explorer = GetWindowThreadProcessId(under, out _);
         EnumWindows((w, _) =>
         {
             GetWindowThreadProcessId(w, out var process);
@@ -24,7 +25,7 @@ sealed unsafe class DragWatcher
             return true;
         }, 0);
     }
-    public void Ended() { active = moved = carrying = explorer = false; windows = []; resized = null; }
+    public void Ended() { active = moved = carrying = false; explorer = 0; windows = []; resized = null; }
 
     public static bool OnBorder(R f, P p) => f.Inset(-12, -12).Contains(p) && !f.Inset(8, 8).Contains(p);
 
@@ -40,14 +41,15 @@ sealed unsafe class DragWatcher
             if (Frame(id) is { } f && EdgeOf(before, f, start) is { } edge) { resized = (id, edge); return Grip(edge, f, p); }
         }
         // shortcut: only drags that begin in Explorer or on the desktop count as files; an app cannot see what other apps drag.
-        carrying = explorer && DragPicture();
+        carrying = explorer != 0 && Dragging(explorer);
         return carrying ? new Grab.File() : null;
     }
 
-    static bool DragPicture()
+    /// During a drag and drop, a helper window of that name holds the mouse. Drawing a selection does not use it.
+    static bool Dragging(uint thread)
     {
-        for (nint w = 0; (w = FindWindowExW(0, w, "SysDragImage", null)) != 0;) if (IsWindowVisible(w)) return true;
-        return false;
+        var info = new GUITHREADINFO { Size = sizeof(GUITHREADINFO) };
+        return GetGUIThreadInfo(thread, &info) && info.Capture != 0 && ClassName(info.Capture) == "CLIPBRDWNDCLASS";
     }
 
     /// Which edge moved, or null when the window kept its size (a plain window move).

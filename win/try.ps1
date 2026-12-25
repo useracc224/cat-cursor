@@ -35,12 +35,13 @@ function Down { [W.U]::mouse_event(2, 0, 0, 0, 0) }
 function Up { [W.U]::mouse_event(4, 0, 0, 0, 0) }
 function Windows { $w = 0; while (($w = [W.U]::FindWindowExW(0, $w, [NullString]::Value, 'Cat Cursor')) -ne 0) { if ([W.U]::IsWindowVisible($w)) { $w } } }
 
+$t = [W.U]::FindWindowExW(0, 0, 'CASCADIA_HOSTING_WINDOW_CLASS', [NullString]::Value); if ($t -ne 0) { [W.U]::MoveWindow($t, 90, 60, 900, 600, $true) | Out-Null } # off the desktop icons
 $bg = Start-Process notepad -PassThru; Start-Sleep 2
 $note = [W.U]::GetForegroundWindow(); [W.U]::MoveWindow($note, 300, 150, 400, 300, $true) | Out-Null
 $key = 'HKCU:\Software\CatCursor'
 [W.U]::SetCursorPos(500, 400) | Out-Null
 $app = Start-Process $exe -PassThru
-Start-Sleep 4; "windows: $(@(Windows).Count), foreground still the other app: $([W.U]::GetForegroundWindow() -eq $note)"; Shot '1-follows'
+Start-Sleep 9; "windows: $(@(Windows).Count), foreground still the other app: $([W.U]::GetForegroundWindow() -eq $note)"; Shot '1-follows'
 $cpu = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 5; $app.Refresh(); "CPU sitting: $([math]::Round(($app.TotalProcessorTime.TotalSeconds - $cpu) / 5 * 100, 1))% of one core, memory $([int]($app.WorkingSet64 / 1MB)) MB"
 Down; Start-Sleep -Milliseconds 150; Shot '2-click'; Up
 Glide 150 550; Shot '3-runs'; Start-Sleep 2
@@ -49,7 +50,7 @@ $r = New-Object System.Drawing.Rectangle; [W.U]::GetWindowRect($note, [ref]$r) |
 $edge = $r.Width - 5; "other window right border at $edge"
 Glide $edge 300; Start-Sleep -Milliseconds 700; Down; Start-Sleep -Milliseconds 100; Glide ($edge + 150) 300 60; Shot '4-tug'; Start-Sleep 1; Shot '5-tug-rest'; Up
 [W.U]::GetWindowRect($note, [ref]$r) | Out-Null; "right border after the drag: $($r.Width - 5)"; Start-Sleep 1
-# Carry a desktop icon.
+# Carry a desktop icon, over a window that hides the picture Windows drags along.
 Glide 38 105; Start-Sleep 1; Down; Start-Sleep -Milliseconds 200; Glide 300 100 40; Start-Sleep -Milliseconds 500; Shot '5b-file'; Glide 600 25; Up; Start-Sleep -Milliseconds 400; Shot '5c-file-delivered'
 # A right click on the tray icon, sent straight to the window behind it because Windows 11 hides new icons. Then the last item, "Thoát".
 Glide 700 600
