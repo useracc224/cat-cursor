@@ -24,7 +24,7 @@ To build it, with the .NET 10 SDK:
 dotnet publish win/CatCursor.csproj -c Release -o out
 ```
 
-GitHub builds it on every push, runs the self-test and tries the real app with a simulated mouse (`win/try.ps1`); the pictures are attached to the run.
+GitHub builds it on every push, runs the self-test and tries the real app with a simulated mouse (`win/try.ps1`); the pictures are attached to the run. Pushing a tag such as `v1.0.1` also puts the program on the releases page.
 
 Known limits: every screen uses the scaling of the main one, and only files dragged from Explorer or the desktop are carried.
 

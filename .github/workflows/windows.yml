@@ -1,10 +1,12 @@
 name: Windows
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
     paths: ["win/**", "*.js", ".github/workflows/windows.yml"]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # for the release
 jobs:
   build:
     runs-on: windows-latest
@@ -39,3 +41,9 @@ jobs:
         with:
           name: CatCursor-windows
           path: out/CatCursor.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create $env:GITHUB_REF_NAME out/CatCursor.exe --title "Cat Cursor $env:GITHUB_REF_NAME" --notes "For Windows 10 and 11, 64-bit. Download CatCursor.exe and start it; there is nothing to install. The file is not signed, so Windows warns the first time - choose More info, then Run anyway. The macOS app is built from source, see the README."
