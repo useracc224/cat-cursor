@@ -1,0 +1,6 @@
+*.app/
+.DS_Store
+bin/
+obj/
+# the old grey cat, kept only on this machine
+meo-xam-cu.zip
