@@ -1,0 +1,38 @@
+name: Windows
+on:
+  push:
+    paths: ["win/**", "*.js", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish win/CatCursor.csproj -c Release -o out
+      - name: Self-test
+        shell: pwsh
+        run: |
+          $p = Start-Process out/CatCursor.exe --selftest -Wait -PassThru -NoNewWindow -RedirectStandardOutput selftest.txt
+          Get-Content selftest.txt
+          exit $p.ExitCode
+      - name: Try the real app
+        shell: pwsh
+        run: ./win/try.ps1 out/CatCursor.exe shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            shots
+            selftest.txt
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatCursor-windows
+          path: out/CatCursor.exe

@@ -1,0 +1,68 @@
+# Runs the built app on a real desktop with a simulated mouse and saves pictures of the screen. For GitHub's Windows machine.
+param($exe, $to)
+$ErrorActionPreference = 'Stop'
+$exe = (Resolve-Path $exe).Path
+$to = (New-Item -ItemType Directory -Force $to).FullName
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace W -Name U -MemberDefinition @'
+[DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32")] public static extern void mouse_event(uint flags, int x, int y, int data, nint extra);
+[DllImport("user32")] public static extern bool SetProcessDPIAware();
+[DllImport("user32")] public static extern bool MoveWindow(nint w, int x, int y, int cx, int cy, bool paint);
+[DllImport("user32", CharSet = CharSet.Unicode)] public static extern nint FindWindowExW(nint parent, nint after, string cls, string title);
+[DllImport("user32")] public static extern bool GetWindowRect(nint w, out System.Drawing.Rectangle r);
+[DllImport("user32")] public static extern bool IsWindowVisible(nint w);
+[DllImport("user32")] public static extern nint GetForegroundWindow();
+'@ -ReferencedAssemblies System.Drawing.Primitives
+[W.U]::SetProcessDPIAware() | Out-Null
+function Shot($name) {
+  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+  $g = [System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0, 0, 0, 0, $i.Size); $i.Save("$to/$name.png"); $g.Dispose(); $i.Dispose()
+}
+# Moves the pointer there in small steps, as a hand would. mouse_event makes the raw input that the app listens to.
+$script:x = 500; $script:y = 400
+function Glide($tx, $ty, $steps = 30) {
+  $fx = $script:x; $fy = $script:y
+  for ($i = 1; $i -le $steps; $i++) { [W.U]::SetCursorPos([int]($fx + ($tx - $fx) * $i / $steps), [int]($fy + ($ty - $fy) * $i / $steps)) | Out-Null; Start-Sleep -Milliseconds 16 }
+  $script:x = $tx; $script:y = $ty
+}
+function Down { [W.U]::mouse_event(2, 0, 0, 0, 0) }
+function Up { [W.U]::mouse_event(4, 0, 0, 0, 0) }
+function Windows { $w = 0; while (($w = [W.U]::FindWindowExW(0, $w, $null, 'Cat Cursor')) -ne 0) { if ([W.U]::IsWindowVisible($w)) { $w } } }
+
+$p = Start-Process $exe -ArgumentList '--sheet', "$to/sheet.png" -Wait -PassThru; if ($p.ExitCode) { throw 'no sheet' }
+
+$bg = Start-Process notepad -PassThru; Start-Sleep 2
+$note = [W.U]::GetForegroundWindow(); [W.U]::MoveWindow($note, 300, 150, 400, 300, $true) | Out-Null
+$key = 'HKCU:\Software\CatCursor'
+[W.U]::SetCursorPos(500, 400) | Out-Null
+$app = Start-Process $exe -PassThru
+Start-Sleep 4; "windows: $(@(Windows).Count), foreground still the other app: $([W.U]::GetForegroundWindow() -eq $note)"; Shot '1-follows'
+$cpu = $app.TotalProcessorTime.TotalSeconds; Start-Sleep 5; $app.Refresh(); "CPU sitting: $([math]::Round(($app.TotalProcessorTime.TotalSeconds - $cpu) / 5 * 100, 1))% of one core, memory $([int]($app.WorkingSet64 / 1MB)) MB"
+Down; Start-Sleep -Milliseconds 150; Shot '2-click'; Up
+Glide 150 550; Shot '3-runs'; Start-Sleep 2
+# Drag the right border of the other window.
+$r = New-Object System.Drawing.Rectangle; [W.U]::GetWindowRect($note, [ref]$r) | Out-Null # Width and Height hold right and bottom
+$edge = $r.Width - 5; "other window right border at $edge"
+Glide $edge 300; Start-Sleep -Milliseconds 700; Down; Start-Sleep -Milliseconds 100; Glide ($edge + 150) 300 60; Shot '4-tug'; Start-Sleep 1; Shot '5-tug-rest'; Up
+[W.U]::GetWindowRect($note, [ref]$r) | Out-Null; "right border after the drag: $($r.Width - 5)"; Start-Sleep 1
+if ($app.HasExited) { throw 'the app stopped' }
+Stop-Process $app; $app.WaitForExit()
+
+# On its own, with every toy.
+New-Item $key -Force | Out-Null; Set-ItemProperty $key roams 1 -Type DWord; Set-ItemProperty $key toys @('yarn', 'mouse', 'feather', 'box', 'bowl') -Type MultiString; Set-ItemProperty $key muted 1 -Type DWord
+Glide 700 200
+$app = Start-Process $exe -PassThru; Start-Sleep 4; "windows with toys: $(@(Windows).Count)"; Shot '6-alone'
+# Pick the cat up: its window is the largest but one, 220 by 170 points.
+$cat = Windows | Where-Object { [W.U]::GetWindowRect($_, [ref]$r) | Out-Null; ($r.Width - $r.X) -eq 220 -and ($r.Height - $r.Y) -eq 170 }
+for ($try = 0; $try -lt 40; $try++) {
+  [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; $was = $r; Start-Sleep -Milliseconds 300; [W.U]::GetWindowRect($cat, [ref]$r) | Out-Null
+  if ($was -eq $r -and $r.X -gt 0 -and $r.Y -gt 0) { break }
+}
+$script:x = $r.X + 110; $script:y = $r.Y + 112; [W.U]::SetCursorPos($script:x, $script:y) | Out-Null; Start-Sleep -Milliseconds 100
+Down; Start-Sleep -Milliseconds 100; Glide 512 420 40; Shot '7-lifted'; Up; Start-Sleep 1; Shot '8-put-down'
+[W.U]::GetWindowRect($cat, [ref]$r) | Out-Null; "feet after being put down at 512, 420: $($r.X + 110), $($r.Y + 130)"
+$cpu = $app.TotalProcessorTime.TotalSeconds; for ($i = 0; $i -lt 6; $i++) { Start-Sleep 4; Shot "9-alone-$i" }; $app.Refresh(); "CPU alone: $([math]::Round(($app.TotalProcessorTime.TotalSeconds - $cpu) / 24 * 100, 1))% of one core, memory $([int]($app.WorkingSet64 / 1MB)) MB"
+if ($app.HasExited) { throw 'the app stopped' }
+Stop-Process $app; Stop-Process $bg -ErrorAction SilentlyContinue; Remove-Item $key -Recurse
